@@ -26,7 +26,10 @@
 - 最近本地验证：`python -m compileall -q src tests` 通过；`pytest -q` 为 `17 passed`。
 - 真实图片准确率、Top-1/Top-3 汇总、混淆矩阵和延迟数据仍未验证；不能宣称模型已达到目标精度。
 
-## 当前合并状态与下一步
+## 当前分支、证据与下一步
 
-- 已解决本地 Ponytail 规则与云端 CG-001 交接文件之间的文本冲突；其余云端治理文档保持原样。
-- 下一步：检查合并后的差异和测试结果；在获得针对当前代码变更的明确 PR/G4 授权前，不推送或直接合并到远端 `main`。
+- 当前分支：`feat/cg-002-local-manifest-evaluation`；基线：`origin/main` 的 `29447eb`。
+- 已解决 Ponytail 规则与 CG-001 交接文件冲突；CG-002 增加本地标注 manifest 评估入口，不含真实拆解图片、模型权重或云传输。
+- 验证证据：`python -m compileall -q src tests` 通过；`pytest -q` 为 `17 passed`；`ai-benchmarking-eval --help` 正常显示。
+- 阻塞项：真实图片准确率、Top-1/Top-3 汇总、混淆矩阵和延迟未验证；G5 合并授权尚未取得。
+- 下一步：推送 CG-002 分支并提交 PR，等待独立 PR 审查和 G5 合并授权。

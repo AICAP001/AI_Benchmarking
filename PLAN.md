@@ -2,6 +2,17 @@
 
 **Version:** 0.1 / PoC  | **Date:** 2026-11-14  | **Owner:** Benchmark Engineering
 
+## CG-002 — Local labeled-manifest evaluation entry point
+
+**Task ID:** CG-002 · **Plan Revision:** 1.0 · **G1/G4 authorization:** user requested implementation of the first evaluation step and creation of a PR in this ChatGPT conversation.
+
+**Scope:** add a local-only CSV manifest reader, per-image evaluation output, a console command, tests and user instructions. The CSV contains `image,label_key`; image paths are validated before the model loads. No image, model weight, dataset, cloud endpoint, training or taxonomy change is included.
+
+**Acceptance evidence:** `python -m compileall -q src tests` and `pytest -q` pass; the new CLI shows help; test fixtures do not download model weights.
+
+**Known limits:** CG-002 does not calculate aggregate accuracy, confusion matrix or latency, and does not establish real-world accuracy. **G5 promotion remains pending** until a separate explicit PR-specific merge instruction.
+
+---
 ## Coding Governance / CG-001 — Current governance task
 
 **Task ID:** CG-001 · **Plan Revision:** 1.0 · **Project roadmap version:** V0.1/PoC (unchanged).
