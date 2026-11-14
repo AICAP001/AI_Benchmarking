@@ -1,27 +1,29 @@
-# PONYTAIL — Project Handoff / AI Development Brief
+# PONYTAIL — AI_Benchmarking Handoff / 当前任务交接
 
-> 按项目发起人指定的 `ponytail` 名称保留本文件。暂按“项目交接与 AI 开发指令”定义；如果原意是某款特定工具/文件约定，后续再重命名或补充其规范。
+**Task ID:** CG-001 · **Plan:** `PLAN.md` Rev 1.0  
+**Branch:** `docs/cg-001-ai-benchmarking-governance` → `main` (PR only)  
+**User-authorized scope:** governance documents only; no business code, no main write or merge. Approval asserted from 2026-11-14 private ChatGPT conversation; reviewer verification required.  
+**G4 promotion:** **PENDING — no merge/release approval**.
 
-## Project context
+## Verified product baseline
 
-AI_Benchmarking is an engineering tool for automotive competitor teardown. The FIRST milestone is **recognize what type of mechanical/electrical part is present in a single image**, not material grade detection, metrology or mass calculation.
+- V0.1 implements single-dominant-part CLIP zero-shot classification, Chinese category names, Top 3 relative matching scores and human confirmation with local JSONL records.
+- `PLAN.md` retains the V0.1–V0.6 roadmap. Real-image Top-1/Top-3 metrics and confusion matrix are **not yet validated**.
+- Private teardown photos, BOMs, annotations, model weights and credentials must not be committed or uploaded. See `AGENTS.md` for mandatory agent rules.
 
-## Coding agent instructions
+## CG-001 verified state and evidence
 
-1. Read `README.md`, `PLAN.md` and `AGENTS.md` before modifying the code.
-2. Keep everything local-first: never upload proprietary teardown photos to a cloud inference API.
-3. Preserve Python 3.10+ compatibility and Chinese labels in the UI.
-4. Maintain the **single dominant part per image** limitation explicitly unless instance detection is implemented and verified.
-5. Add or revise categories in `src/ai_benchmarking/taxonomy.py` together with tests.
-6. All reported CLIP scores are **relative ranking scores**, not calibrated confidences.
-7. Do not claim geometry, material identification, density or weight estimation in V0.1.
-8. Run `pytest -q`; no test may download model weights or include confidential images.
-9. Before a PR, document inputs/outputs, failure modes and reproducible validation.
+- Scope: six Markdown governance files listed in `PLAN.md`.
+- Expected change: introduce G0–G5 approval stops, align task prompt and handoff docs, add PR review template.
+- Final file list, commit SHA, test/CI results and PR URL must be verified in GitHub; do not infer that tests passed from a documentation change.
+- No application-code or model behavior changes are authorized. Product evaluation remains a separately gated future task.
 
-## First useful iteration
+## Blockers / Risks
 
-Gather real, permission-cleared part photographs; record an independent human label; compute a confusion matrix; select the most frequent confused classes; then improve prompts or fine-tune a classifier.
+- No GitHub-level branch protection is established by Markdown instructions; human must verify G4 approval.
+- No permission-cleared real teardown photo dataset is included for V0.1 field validation.
+- Do not treat this CG-001 approval as authorization for feature development.
 
-## Definition of done for MVP
+## Next action (single)
 
-A user uploads one photo, receives the Top 3 part categories in Chinese, edits the final category, and saves a traceable local record. All offline unit tests pass. Real-world accuracy remains unverified until a representative dataset is available.
+Inspect the CG-001 PR diff, changed-file list and checks; present it for the owner's separate G4 review and STOP before merge.
