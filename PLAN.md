@@ -2,6 +2,47 @@
 
 **Version:** 0.1 / PoC  | **Date:** 2026-11-14  | **Owner:** Benchmark Engineering
 
+## Coding Governance / CG-001 — Current governance task
+
+**Task ID:** CG-001 · **Plan Revision:** 1.0 · **Project roadmap version:** V0.1/PoC (unchanged).
+
+**G1 authorization:** In the current ChatGPT conversation on 2026-11-14, user approved governance-document changes on separate task branches for Mechanical_Tools and AI_Benchmarking; prohibited business-code edits, direct `main` writes and merges. This approval statement is an agent summary of a private chat, not GitHub-verified evidence.
+
+**G4 promotion approval:** **PENDING — DO NOT MERGE**. Approval to submit a PR is not merge authorization.
+
+### Objective and authorized change list
+
+Implement G0 Read-only Discovery → G1 Plan & Human Approval → G2 Scoped Implementation → G3 Verification & Handoff → G4 PR Review → G5 Separately Approved Promotion without changing the image-classifier behavior.
+
+**Authorized paths only:** `AGENTS.md`, `PLAN.md`, `PROMPT.md`, `PONYTAIL.md`, `README.md`, `.github/pull_request_template.md`.
+
+**Non-goals:** no edits to `src/`, `tests/`, dependency manifests, weight files, datasets, images, model selection, taxonomy, Gradio behavior, cloud services or `main`; no merge, tag or release.
+
+| Stage | Expected evidence | Status at plan approval |
+|---|---|---|
+| G0 / baseline | Read existing governance and classification documents | COMPLETE |
+| G1 / plan approval | User-authorized CG-001 scope for AI_Benchmarking | APPROVED |
+| G2 / documentation implementation | Six allowlisted documents on isolated branch | AUTHORIZED |
+| G3 / verification | PR diff, path allowlist, Markdown links/sections and preservation checks | TO VERIFY |
+| G4 / PR review | PR to `main` with approval provenance, scope, real checks | PENDING |
+| G5 / promotion | Separate explicit PR-specific user approval | NOT AUTHORIZED |
+
+### Acceptance criteria
+
+- Both human gates are explicit: no repository mutations before G1; no merge/publish before G4 authorization.
+- Existing V0.1 roadmap, evaluation targets and privacy controls remain intact and unclaimed as completed.
+- `PROMPT.md` distinguishes the approved documentation task from the next unapproved evaluation/feature task.
+- `PONYTAIL.md` contains branch, evidence, blockers and next action, not repeated agent operating policy.
+- PR changes only six authorized Markdown paths, without application/source/test/dependency changes.
+- Static documentation checks are reported separately from actual unit tests, model-quality measurements and GitHub CI.
+
+### Risks / Constraints
+
+- AGENTS and PR templates are guidance; they do not enforce GitHub server-side merge protection.
+- Private-chat human approval is not publicly verifiable; the owner must confirm it during review.
+- Evaluation with confidential photos requires local, permission-cleared data; no automated model-quality claims.
+
+---
 ## WHY｜问题定义
 
 竞品拆解后的零件类别目前依靠人工观察、命名和登记；不同拆解人员使用的名称与粒度不同，难以形成统一的可检索零件数据库。第一阶段先验证**单件照片 → 零件类别候选 → 人工确认 → 标准化记录**，不把几何测量/材料鉴定/估重耦合进来。

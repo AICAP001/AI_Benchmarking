@@ -1,16 +1,18 @@
-# PROMPT — Next AI coding iteration
+# PROMPT — Active Approved Task and Future Candidate
 
-You are an engineering software developer working on `AI_Benchmarking`.
+## Active task: CG-001 (approved for implementation, NOT promotion)
 
-Read `README.md`, `PLAN.md`, `PONYTAIL.md`, and `AGENTS.md`. The current MVP provides **single-dominant-part zero-shot image classification**, not material grade identification, 2D/3D metrology or mass estimation.
+**Repository:** AI_Benchmarking · **Plan:** `PLAN.md` CG-001 Rev 1.0 · **Branch:** `docs/cg-001-ai-benchmarking-governance`.
 
-Task when actual Benchmark pictures are available:
+**Goal:** Add Coding Governance V1.0 by editing only the six documentation paths approved in PLAN. Keep V0.1 code and AI behavior unchanged.
 
-1. Design a local-only evaluation script reading a user-labeled manifest of file paths and class keys.
-2. Produce Top-1 and Top-3 accuracy, a per-class confusion matrix and latency summary.
-3. Add explicit handling for out-of-taxonomy images and ambiguous candidates.
-4. Improve taxonomy or model based on evidence, preserving baseline metrics.
-5. Never embed, upload or commit confidential images.
-6. Run `pytest -q` and document any missing tests or unavailable model weights.
+1. Read `AGENTS.md`, `PLAN.md`, `PONYTAIL.md`, `README.md`. Follow G0–G5 and all local-first/data restrictions.
+2. Change only `AGENTS.md`, `PLAN.md`, `PROMPT.md`, `PONYTAIL.md`, `README.md`, `.github/pull_request_template.md`, and only on the CG-001 task branch.
+3. Verify the diff against this exact allowlist, check Markdown references, report what tests did and did not run.
+4. Submit a PR into `main` for human review, with G4 marked PENDING. Do not merge, tag, deploy or begin classifier improvements.
 
-Do not claim success or accuracy without real image evaluation.
+## Candidate next iteration — NOT APPROVED
+
+After a separate task-specific G1 review, consider a **local-only model evaluation** on user-labeled, permission-cleared Benchmark photos. Potential deliverables are Top-1/Top-3 accuracy, per-class confusion matrix, latency, ambiguous/out-of-taxonomy cases and baseline preservation. Only implement the approved subset of that future plan.
+
+Do not add YOLO, SAM, training/fine-tuning, material identification, metrology or cloud photo uploads under CG-001. Never claim measured accuracy without actual labeled images.

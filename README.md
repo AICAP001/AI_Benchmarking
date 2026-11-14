@@ -7,6 +7,19 @@
 > **当前阶段只解决一个问题：给定单个拆解件的照片，判断它更可能属于哪一类零件。**
 > 暂不进行材料牌号判定、几何尺寸、孔位、体积及质量估算。
 
+## Coding Governance V1.0 / AI 开发审批制度
+
+全部代码任务执行 **G0 只读检查 → G1 计划及用户批准 → G2 在任务分支实施 → G3 验证及交接 → G4 PR 人工审查 → G5 经独立批准后合并/发布**。没有 G1 授权不得修改仓库；没有针对 PR 的独立 G4 授权不得合并到 `main`。
+
+- [AGENTS.md](AGENTS.md)：Codex 持续规则和 V0.1 本地识别/隐私边界。
+- [PLAN.md](PLAN.md)：保留现有 V0.1–V0.6 路线图，同时记录当前任务批准状态和验收标准。
+- [PROMPT.md](PROMPT.md)：当前获批任务指令；后续 AI 模型评估只是待批准候选任务。
+- [PONYTAIL.md](PONYTAIL.md)：当前已核实进度、风险与下一步接续点。
+- [.github/pull_request_template.md](.github/pull_request_template.md)：PR 审查、验证证据与独立合并授权字段。
+
+**Note:** These instructions are procedural safeguards, not GitHub server-side branch protection. They do not certify model accuracy or permit confidential image uploads.
+
+---
 ## 1. 功能范围
 
 - 从本地电脑上传照片，或用笔记本摄像头拍照。
@@ -100,6 +113,7 @@ AI_Benchmarking/
 ├── PONYTAIL.md                 # 项目开发交接说明（按用户指定文件名保留）
 ├── PROMPT.md                   # 后续 Codex 开发任务提示
 ├── AGENTS.md                   # Codex / AI Coding Agent 约束
+├── .github/pull_request_template.md # 人工审批与 PR 证据模板
 ├── pyproject.toml              # Python 项目和依赖
 ├── requirements.txt           # 一键安装
 ├── requirements-dev.txt       # 测试依赖
