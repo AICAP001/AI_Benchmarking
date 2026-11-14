@@ -1,29 +1,35 @@
-# PONYTAIL — AI_Benchmarking Handoff / 当前任务交接
+# PONYTAIL — AI_Benchmarking 工作规则与当前交接
 
-**Task ID:** CG-001 · **Plan:** `PLAN.md` Rev 1.0  
-**Branch:** `docs/cg-001-ai-benchmarking-governance` → `main` (PR only)  
-**User-authorized scope:** governance documents only; no business code, no main write or merge. Approval asserted from 2026-11-14 private ChatGPT conversation; reviewer verification required.  
-**G4 promotion:** **PENDING — no merge/release approval**.
+## Ponytail / 最小完整改动
 
-## Verified product baseline
+以最少的代码完整解决已获批准的任务：先确认功能确有必要，再复用现有代码、标准库和已安装依赖；不增加未经要求的抽象、配置、包装器或依赖。短小不等于省略输入校验、错误处理、隐私保护、调用方影响或测试。
 
-- V0.1 implements single-dominant-part CLIP zero-shot classification, Chinese category names, Top 3 relative matching scores and human confirmation with local JSONL records.
-- `PLAN.md` retains the V0.1–V0.6 roadmap. Real-image Top-1/Top-3 metrics and confusion matrix are **not yet validated**.
-- Private teardown photos, BOMs, annotations, model weights and credentials must not be committed or uploaded. See `AGENTS.md` for mandatory agent rules.
+修改前检查相关调用方、测试、fixture、配置和导出入口。非平凡逻辑必须有最小有效测试；已知限制用 `shortcut: <限制>, <何时升级>` 标记。交付时说明完成内容、验证结果、未检查事项和风险。
 
-## CG-001 verified state and evidence
+本项目默认 Ponytail `full`。`lite` 仅交付最小需求；`ultra` 还需挑战需求价值；用户说“停止 Ponytail”或“normal mode”时停止。
 
-- Scope: six Markdown governance files listed in `PLAN.md`.
-- Expected change: introduce G0–G5 approval stops, align task prompt and handoff docs, add PR review template.
-- Final file list, commit SHA, test/CI results and PR URL must be verified in GitHub; do not infer that tests passed from a documentation change.
-- No application-code or model behavior changes are authorized. Product evaluation remains a separately gated future task.
+## Governance / 人工审批门
 
-## Blockers / Risks
+`AGENTS.md` 的 G0–G5 是永久性约束，优先于本文件：任何新任务必须先只读发现、提出任务专属计划并获得 G1 明确授权；实现后需要 G3 验证；PR 合并、发布或标记需要针对该 PR/修订的独立 G4/G5 明确授权。不得把成功测试、AI 结论或历史授权当作新的合并授权。
 
-- No GitHub-level branch protection is established by Markdown instructions; human must verify G4 approval.
-- No permission-cleared real teardown photo dataset is included for V0.1 field validation.
-- Do not treat this CG-001 approval as authorization for feature development.
+## 项目边界
 
-## Next action (single)
+- V0.1 只做本地、单主零件的 CLIP 零样本分类；输出是需要人工确认的建议。
+- 禁止提交或上传拆解照片、BOM、标注数据、模型权重、令牌或其他保密资料。
+- 不得把相对排序分数称为校准置信度或真实准确率。
+- 不增加云推理、训练/微调、YOLO/SAM、多实例分割、材料鉴定、几何测量或质量估算，除非另有获批计划。
 
-Inspect the CG-001 PR diff, changed-file list and checks; present it for the owner's separate G4 review and STOP before merge.
+## 当前已验证状态
+
+- 云端 CG-001 治理文档已位于 `origin/main`，包括 G0–G5、PR 模板及文档职责定义。
+- 本地已有“标注 manifest 评估”实现：读取本地 UTF-8 CSV，校验图片/类别，输出逐图真值、Top-1、Top-3 与人工复核标记；没有下载或提交真实拆解图片。
+- 最近本地验证：`python -m compileall -q src tests` 通过；`pytest -q` 为 `17 passed`。
+- 真实图片准确率、Top-1/Top-3 汇总、混淆矩阵和延迟数据仍未验证；不能宣称模型已达到目标精度。
+
+## 当前分支、证据与下一步
+
+- 当前分支：`feat/cg-002-local-manifest-evaluation`；基线：`origin/main` 的 `29447eb`。
+- 已解决 Ponytail 规则与 CG-001 交接文件冲突；CG-002 增加本地标注 manifest 评估入口，不含真实拆解图片、模型权重或云传输。
+- 验证证据：`python -m compileall -q src tests` 通过；`pytest -q` 为 `17 passed`；`ai-benchmarking-eval --help` 正常显示。
+- 阻塞项：真实图片准确率、Top-1/Top-3 汇总、混淆矩阵和延迟未验证；G5 合并授权尚未取得。
+- 下一步：推送 CG-002 分支并提交 PR，等待独立 PR 审查和 G5 合并授权。
