@@ -2,6 +2,17 @@
 
 **Version:** 0.1 / PoC  | **Date:** 2026-11-14  | **Owner:** Benchmark Engineering
 
+## CG-003 — PyQt6 desktop recognition and 2D measurement
+
+**Task ID:** CG-003 · **Plan Revision:** 1.0 · **G1 authorization:** user approved PyQt6 UI implementation and removal of Web functionality in this ChatGPT conversation.
+
+**Scope:** replace the Gradio UI with a PyQt6 desktop command; retain local CLIP type suggestions and manual confirmation; add pure-Python same-plane calibration and two-point distance conversion. The default reference length is 50 mm and is editable.
+
+**Non-goals:** no Web service, cloud photo upload, camera stream, automatic contour or hole detection, uncalibrated dimensions, perspective/lens correction, XYZ, metrology certification, model training or taxonomy change.
+
+**Acceptance evidence:** unit tests cover calibration math and an offscreen PyQt6 window; compile and full test suite pass; the desktop window starts and shows both tabs.
+
+---
 ## CG-002 — Local labeled-manifest evaluation entry point
 
 **Task ID:** CG-002 · **Plan Revision:** 1.0 · **G1/G4 authorization:** user requested implementation of the first evaluation step and creation of a PR in this ChatGPT conversation.
@@ -136,4 +147,3 @@ JSONL 记录 (预测/修正/时间/图片 SHA256/模型ID)
 
 - CLIP: https://huggingface.co/docs/transformers/en/model_doc/clip
 - Model: https://huggingface.co/openai/clip-vit-base-patch32
-- Gradio: https://www.gradio.app/docs/gradio/image
