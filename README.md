@@ -1,0 +1,130 @@
+# AI_Benchmarking
+
+**Benchmark 竞品拆解 · 零件图像类型识别（V0.1 / PoC）**
+
+中文 | Local-first | Human-in-the-loop | Python
+
+> **当前阶段只解决一个问题：给定单个拆解件的照片，判断它更可能属于哪一类零件。**
+> 暂不进行材料牌号判定、几何尺寸、孔位、体积及质量估算。
+
+## 1. 功能范围
+
+- 从本地电脑上传照片，或用笔记本摄像头拍照。
+- 使用预训练 **CLIP** 模型进行**零样本（zero-shot）分类**，首版无需自行训练模型。
+- 输出最可能的类别及 **Top 3** 候选、相对匹配得分。
+- 工程师人工确认/修改最终类别，也可选择「其他 / 无法识别」，并在本地记录到 `records/recognitions.jsonl`。
+- 支持命令行批处理的基础接口：每次输入一张照片，输出 JSON。
+- 源码包含单元测试；不需要在线模型服务进行推理。
+
+**不代表已达到工程级识别精度。** CLIP 的相对得分不是校准后的准确率；对于新型或未覆盖的零件类别，应人工纠正或扩充类别词表。
+
+## 2. 当前零件类型（15 类）
+
+| Key | 中文类型 | Key | 中文类型 |
+|---|---|---|---|
+| `busbar` | 铜排 / 母排 | `pcb` | PCB 电路板 |
+| `connector` | 电气连接器 | `wire_harness` | 线束 / 电缆 |
+| `cooler` | 散热器 / 冷板 | `housing` | 壳体 / 外壳 |
+| `cover` | 盖板 / 面板 | `bracket` | 安装支架 |
+| `sheet_metal` | 冲压板件 / 平板件 | `screw_bolt` | 螺钉 / 螺栓 |
+| `nut_washer` | 螺母 / 垫圈 | `gasket_seal` | 密封圈 / 垫片 |
+| `bearing` | 轴承 | `shaft_gear` | 轴 / 齿轮 |
+| `plastic_clip` | 塑料卡扣 / 固定夹 |  |  |
+
+修改类别和英文语义提示词：`src/ai_benchmarking/taxonomy.py`。
+
+## 3. 快速开始（Windows 10/11，建议 Python 3.11）
+
+```powershell
+# 下载工程 ZIP 并解压；或在仓库创建后 git clone
+cd AI_Benchmarking
+py -3.11 -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install --upgrade pip
+pip install -r requirements.txt
+
+# 运行本地界面
+ai-benchmarking-web
+```
+
+浏览器打开 `http://127.0.0.1:7860`（如果 7860 已占用，以控制台输出地址为准）。
+
+首次运行需要从 Hugging Face 下载 `openai/clip-vit-base-patch32` 的模型文件，建议在允许访问模型仓库的环境**先下载并缓存**。后续可使用本地缓存离线识别。GPU 非必需；CPU 可运行，但速度视电脑而定。
+
+**命令行运行：**
+
+```powershell
+ai-benchmarking "C:\images\part_001.jpg" --top-k 3 --output "records\part_001.json"
+# 可选 Nvidia CUDA 运行（需正确安装 CUDA 版 PyTorch）
+ai-benchmarking "C:\images\part_001.jpg" --device cuda
+```
+
+**测试（无须下载模型权重）：**
+
+```powershell
+pip install -r requirements-dev.txt
+pytest -q
+```
+
+## 4. 图像采集要求（影响识别结果）
+
+1. **单张照片一个主体零件**，尽量不遮挡、不叠放。
+2. 零件尽量占据照片 50%–85% 画面，背景整洁。
+3. 避免强反光、眩光、严重阴影和虚焦；可以用柔和漫射光。
+4. 黑色塑料建议使用浅灰背景；高反光金属应避免镜面反射。
+5. 壳体/折弯件等复杂几何可补拍背面/侧面；V0.1 暂时一次只识别一张。
+
+## 5. 输出数据说明
+
+```json
+{
+  "model": "openai/clip-vit-base-patch32",
+  "label": "安装支架",
+  "key": "bracket",
+  "review_required": true,
+  "candidates": [
+    {"key": "bracket", "label_zh": "安装支架", "score": 0.41}
+  ],
+  "score_note": "Scores are relative to configured candidate categories, not calibrated confidence."
+}
+```
+
+上方为**格式示例**，数字不是实测数据。最终确认后的 `recognitions.jsonl` 每行包含 UTC 时间、照片像素哈希、预测结果、人工确认类别和备注。照片默认不自动复制到仓库。
+
+## 6. 架构与文件结构
+
+```text
+AI_Benchmarking/
+├── README.md                   # 安装 / 功能 / 边界
+├── PLAN.md                     # 开发计划、验收、后续阶段
+├── PONYTAIL.md                 # 项目开发交接说明（按用户指定文件名保留）
+├── PROMPT.md                   # 后续 Codex 开发任务提示
+├── AGENTS.md                   # Codex / AI Coding Agent 约束
+├── pyproject.toml              # Python 项目和依赖
+├── requirements.txt           # 一键安装
+├── requirements-dev.txt       # 测试依赖
+├── src/ai_benchmarking/
+│   ├── taxonomy.py            # 类别与语义提示词
+│   ├── classifier.py          # CLIP 零样本分类
+│   ├── scoring.py             # 候选排名 + 人工复核标记
+│   ├── records.py             # 本地识别记录
+│   ├── cli.py                 # CLI
+│   └── web_app.py             # Web UI
+└── tests/                      # 不需下载模型的测试
+```
+
+### 为什么首版不用 YOLO？
+
+YOLO 更适合**多物体检测与定位**，通常需要针对目标零件类别提供标注数据来训练/微调。首版需求是**单件类型分类**且暂时没有训练集，先用 CLIP 零样本快速验证类别体系与拍摄规范。待有足够人工纠正的图片及标注后，再评估专用分类器或 YOLO 检测模型。
+
+## 7. 隐私 / 公司数据
+
+- **强烈建议仓库设为 Private。** 竞品拆解图片、供应商数据、产品 BOM、权重缓存不得提交到公开仓库。
+- 推理在本地进程内完成；界面绑定 `127.0.0.1`，不启用 Gradio 分享链接。
+- 首次**下载模型权重**需要外网，图片不会提交至第三方在线推理 API；同时请遵守公司的开源软件和模型许可证审批流程。
+- Gradio 上传图片时可能使用本机临时文件；如有公司保密要求，应按照 IT 策略清理临时文件并限制工作站访问。
+- `records/`、`data/` 被 `.gitignore` 排除。不要把保密图片放进源代码目录。
+
+## 8. 后续
+
+见 [PLAN.md](PLAN.md)。下一阶段可加入 metal/plastic 人工确认、工业相机拍摄、轮廓检测、标定和 XYZ 外形尺寸；**不在本版本宣称已实现**。
