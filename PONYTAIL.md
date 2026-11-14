@@ -28,8 +28,8 @@
 
 ## 当前分支、证据与下一步
 
-- 当前分支：`feat/cg-002-local-manifest-evaluation`；基线：`origin/main` 的 `29447eb`。
-- 已解决 Ponytail 规则与 CG-001 交接文件冲突；CG-002 增加本地标注 manifest 评估入口，不含真实拆解图片、模型权重或云传输。
-- 验证证据：`python -m compileall -q src tests` 通过；`pytest -q` 为 `17 passed`；`ai-benchmarking-eval --help` 正常显示。
-- 阻塞项：真实图片准确率、Top-1/Top-3 汇总、混淆矩阵和延迟未验证；G5 合并授权尚未取得。
-- 下一步：推送 CG-002 分支并提交 PR，等待独立 PR 审查和 G5 合并授权。
+- 当前分支：`feat/cg-003-pyqt-part-measurement`；基线：已合并 CG-002 的 `origin/main`。
+- CG-003 已获批准：以 PyQt6 替换 Gradio Web UI，增加 50 mm 默认同平面标定与两点二维距离换算。
+- 验证证据：`python -m compileall -q src tests` 通过；`pytest -q` 为 `24 passed`；原生窗口已启动并显示“Part Type / 零件类型”与“2D Measure / 二维尺寸”页签。
+- 已移除 Gradio 源码、Web 命令、可选依赖和 Web 使用说明。真实图片精度、透视/镜头畸变误差、自动轮廓与三维尺寸仍未验证。
+- 下一步：复核最终差异并创建 CG-003 PR，等待独立 G4/G5 审查与合并授权。
