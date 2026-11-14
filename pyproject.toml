@@ -21,6 +21,7 @@ dev = ["pytest>=8,<10"]
 [project.scripts]
 ai-benchmarking = "ai_benchmarking.cli:main"
 ai-benchmarking-web = "ai_benchmarking.web_app:main"
+ai-benchmarking-eval = "ai_benchmarking.evaluation:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]

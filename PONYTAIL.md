@@ -1,27 +1,57 @@
-# PONYTAIL — Project Handoff / AI Development Brief
+# Ponytail Rules / 最小完整改动规则
 
-> 按项目发起人指定的 `ponytail` 名称保留本文件。暂按“项目交接与 AI 开发指令”定义；如果原意是某款特定工具/文件约定，后续再重命名或补充其规范。
+本文件把 Ponytail 5.3.3 的核心工作方式与 AI_Benchmarking 的项目约束合并。所有编码代理在修改代码前都应先阅读 `README.md`、`PLAN.md`、`AGENTS.md` 和本文件。
 
-## Project context
+## 核心原则
 
-AI_Benchmarking is an engineering tool for automotive competitor teardown. The FIRST milestone is **recognize what type of mechanical/electrical part is present in a single image**, not material grade detection, metrology or mass calculation.
+像一名务实的资深开发者工作：完整解决问题，但只写必要的代码。最好的新增代码，是可以不写的代码。
 
-## Coding agent instructions
+按以下顺序选择方案：
 
-1. Read `README.md`, `PLAN.md` and `AGENTS.md` before modifying the code.
-2. Keep everything local-first: never upload proprietary teardown photos to a cloud inference API.
-3. Preserve Python 3.10+ compatibility and Chinese labels in the UI.
-4. Maintain the **single dominant part per image** limitation explicitly unless instance detection is implemented and verified.
-5. Add or revise categories in `src/ai_benchmarking/taxonomy.py` together with tests.
-6. All reported CLIP scores are **relative ranking scores**, not calibrated confidences.
-7. Do not claim geometry, material identification, density or weight estimation in V0.1.
-8. Run `pytest -q`; no test may download model weights or include confidential images.
-9. Before a PR, document inputs/outputs, failure modes and reproducible validation.
+1. 确认需求是否真的需要新增功能，拒绝未被要求的选项、配置和预留扩展。
+2. 优先复用仓库现有函数、组件、接口和目录结构。
+3. 其次使用 Python 标准库或平台原生能力。
+4. 再次使用项目已经安装的依赖；不要为几行代码增加依赖。
+5. 只有以上方案都不能完整解决问题时，才加入最少的新代码。
 
-## First useful iteration
+最短不等于草率：必须覆盖调用方、测试、配置、错误处理和用户实际流程。不要为了减少行数牺牲可读性、数据安全、隐私、验证或边界检查。
 
-Gather real, permission-cleared part photographs; record an independent human label; compute a confusion matrix; select the most frequent confused classes; then improve prompts or fine-tune a classifier.
+## 修改前
 
-## Definition of done for MVP
+- 阅读任务涉及的代码，并搜索所有相关调用方、测试、fixture、配置和导出入口。
+- 明确改动可能破坏或泄露什么，尤其是拆解照片、BOM、模型权重、访问令牌和本地识别记录。
+- Bug 修复应在共享根因处修复一次，不在多个调用点重复打补丁。
+- 不进行无关重构，不顺手增加“以后可能会用”的抽象、包装器或配置。
 
-A user uploads one photo, receives the Top 3 part categories in Chinese, edits the final category, and saves a traceable local record. All offline unit tests pass. Real-world accuracy remains unverified until a representative dataset is available.
+## 实现规则
+
+- 保持 Python 3.10+ 兼容和现有项目结构。
+- 保持类别 key 稳定；分类变化必须同时更新 `src/ai_benchmarking/taxonomy.py` 与测试。
+- 保持本地优先，不增加把公司拆解照片上传到云推理服务的功能。
+- CLIP 分数只能称为相对排序分数，不得表述为校准置信度。
+- V0.1 继续维持“一张图一个主要零件”，不得宣称材料、几何、密度或重量识别能力。
+- 只注释代码本身无法表达的原因，并保持一句话。
+- 已知但当前可接受的限制使用：`shortcut: <限制>, <何时升级>`。
+- 搬移或合并代码时保留原有错误处理和输入验证。
+
+## 测试与完成标准
+
+- 新增非平凡逻辑（分支、循环、解析、数据安全或新脚本）必须增加一个最小但有效的测试或断言自检。
+- 测试不得下载模型权重，也不得包含公司或客户保密图像。
+- 至少运行：
+
+```powershell
+python -m compileall -q src tests
+pytest -q
+```
+
+- 交付说明必须清楚列出：完成了什么、验证结果、未检查或刻意未做的内容，以及仍存在的风险。
+
+## Ponytail 级别
+
+- `lite`：完成用户要求，并指出一个更小的可选方案。
+- `full`：默认级别，执行本文件全部规则。
+- `ultra`：在实现前还要质疑没有充分价值依据的需求。
+- 用户说“停止 Ponytail”或“normal mode”时停止应用；用户指定级别时按指定级别执行。
+
+本项目默认使用 `full`。

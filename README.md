@@ -128,3 +128,21 @@ YOLO 更适合**多物体检测与定位**，通常需要针对目标零件类�
 ## 8. 后续
 
 见 [PLAN.md](PLAN.md)。下一阶段可加入 metal/plastic 人工确认、工业相机拍摄、轮廓检测、标定和 XYZ 外形尺寸；**不在本版本宣称已实现**。
+
+## 9. 本地标注清单评估
+
+准备 UTF-8 CSV；图片路径可以是相对清单文件的路径，也可以是绝对路径：
+
+```csv
+image,label_key
+photos/part_001.jpg,busbar
+photos/part_002.jpg,connector
+```
+
+运行第一阶段评估并把逐图预测保存在本地：
+
+```powershell
+ai-benchmarking-eval .\data\manifest.csv --output .\records\evaluation.json
+```
+
+清单会在加载模型前校验列名、类别 key 和图片是否存在。命令只读取本地图片，不上传图片；当前输出逐图真值、Top-1、Top-3 和人工复核标记，尚不计算汇总准确率或混淆矩阵。
