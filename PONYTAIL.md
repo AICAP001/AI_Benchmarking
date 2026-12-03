@@ -14,7 +14,7 @@
 
 ## 项目边界
 
-- V0.1 只做本地、单主零件的 CLIP 零样本分类；输出是需要人工确认的建议。
+- 当前桌面版只处理本地、单主零件图片：CLIP 零样本分类输出需要人工确认的建议；二维页面仅提供带同平面标定的手动测量和自动外轮廓包络尺寸 PoC。
 - 禁止提交或上传拆解照片、BOM、标注数据、模型权重、令牌或其他保密资料。
 - 不得把相对排序分数称为校准置信度或真实准确率。
 - 不增加云推理、训练/微调、YOLO/SAM、多实例分割、材料鉴定、几何测量或质量估算，除非另有获批计划。
@@ -23,13 +23,13 @@
 
 - 云端 CG-001 治理文档已位于 `origin/main`，包括 G0–G5、PR 模板及文档职责定义。
 - 本地已有“标注 manifest 评估”实现：读取本地 UTF-8 CSV，校验图片/类别，输出逐图真值、Top-1、Top-3 与人工复核标记；没有下载或提交真实拆解图片。
-- 最近本地验证：`python -m compileall -q src tests` 通过；`pytest -q` 为 `17 passed`。
 - 真实图片准确率、Top-1/Top-3 汇总、混淆矩阵和延迟数据仍未验证；不能宣称模型已达到目标精度。
 
 ## 当前分支、证据与下一步
 
-- 当前分支：`feat/cg-003-pyqt-part-measurement`；基线：已合并 CG-002 的 `origin/main`。
-- CG-003 已获批准：以 PyQt6 替换 Gradio Web UI，增加 50 mm 默认同平面标定与两点二维距离换算。
-- 验证证据：`python -m compileall -q src tests` 通过；`pytest -q` 为 `24 passed`；原生窗口已启动并显示“Part Type / 零件类型”与“2D Measure / 二维尺寸”页签。
-- 已移除 Gradio 源码、Web 命令、可选依赖和 Web 使用说明。真实图片精度、透视/镜头畸变误差、自动轮廓与三维尺寸仍未验证。
-- 下一步：复核最终差异并创建 CG-003 PR，等待独立 G4/G5 审查与合并授权。
+- 当前分支：`feat/cg-004-auto-contour-dimensions`；基线：包含已合并 CG-003 的 `origin/main`（`4997174`）。
+- CG-004 Rev 1.1 已获用户批准。两点同平面标定后可测量单主体外轮廓的水平宽高、旋转长短边及角度，四点手动测量保留。Rev 1.1 在 Pillow 临时缓冲区释放前复制显示像素。
+- G3：`.venv\Scripts\python.exe -m compileall -q src tests` 通过。`.venv\Scripts\python.exe -m pytest -q tests/test_qt_app.py` 在修复前复现白底像素变黑，修复后 `.venv\Scripts\python.exe -m pytest -q` 为 `30 passed`。
+- Windows 原生窗口使用合成旋转零件图确认黑白底图、标定线和包络叠加正常。50 mm 标定得到 0.50000 mm/px，水平包络为 92.00 × 67.00 mm，旋转包络为 82.86 × 42.71 mm，长边角度为 19.9°。
+- 实物测量误差与不确定度待验证。
+- 下一步：审查 CG-004 Rev 1.1 功能分支 PR。合并需独立授权。

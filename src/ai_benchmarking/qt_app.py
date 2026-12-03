@@ -5,8 +5,9 @@ from functools import lru_cache
 from pathlib import Path
 
 from PIL import Image, ImageOps
+from PIL.ImageQt import ImageQt
 from PyQt6.QtCore import QPointF, QRectF, Qt, pyqtSignal
-from PyQt6.QtGui import QColor, QImageReader, QPainter, QPen, QPixmap
+from PyQt6.QtGui import QColor, QPainter, QPen, QPixmap, QPolygonF
 from PyQt6.QtWidgets import (
     QApplication, QComboBox, QDoubleSpinBox, QFileDialog, QFormLayout,
     QHBoxLayout, QLabel, QLineEdit, QMainWindow, QMessageBox, QPushButton,
@@ -14,7 +15,13 @@ from PyQt6.QtWidgets import (
 )
 
 from .classifier import CLIPPartClassifier
-from .measurement import measure_mm
+from .measurement import (
+    ContourMeasurement,
+    measure_mm,
+    measure_outer_contour,
+    millimetres_per_pixel,
+    pixel_distance,
+)
 from .records import image_sha256, save_confirmation
 from .taxonomy import CATEGORIES, UNKNOWN_KEY, UNKNOWN_LABEL_ZH
 
@@ -32,24 +39,38 @@ class MeasurementCanvas(QWidget):
     def __init__(self) -> None:
         super().__init__()
         self._pixmap = QPixmap()
+        self.image: Image.Image | None = None
         self.points: list[tuple[float, float]] = []
+        self.auto_measurement: ContourMeasurement | None = None
         self.setMinimumSize(560, 420)
         self.setCursor(Qt.CursorShape.CrossCursor)
 
     def load_image(self, path: Path) -> bool:
-        reader = QImageReader(str(path))
-        reader.setAutoTransform(True)
-        image = reader.read()
-        if image.isNull():
+        try:
+            with Image.open(path) as source:
+                oriented = ImageOps.exif_transpose(source)
+                mode = "RGBA" if "A" in oriented.getbands() else "RGB"
+                self.image = oriented.convert(mode).copy()
+        except (OSError, ValueError, Image.DecompressionBombError):
             return False
-        self._pixmap = QPixmap.fromImage(image)
+        # Detach Qt pixels from the temporary Pillow buffer.
+        self._pixmap = QPixmap.fromImage(ImageQt(self.image).copy())
         self.clear_points()
         self.update()
         return True
 
     def clear_points(self) -> None:
         self.points.clear()
+        self.clear_auto_overlay()
         self.points_changed.emit()
+        self.update()
+
+    def set_auto_overlay(self, measurement: ContourMeasurement) -> None:
+        self.auto_measurement = measurement
+        self.update()
+
+    def clear_auto_overlay(self) -> None:
+        self.auto_measurement = None
         self.update()
 
     def _display_rect(self) -> QRectF:
@@ -71,6 +92,33 @@ class MeasurementCanvas(QWidget):
         painter.drawPixmap(rect.toRect(), self._pixmap)
         sx = rect.width() / self._pixmap.width()
         sy = rect.height() / self._pixmap.height()
+
+        def display_polygon(points: tuple[tuple[float, float], ...]) -> QPolygonF:
+            return QPolygonF([QPointF(rect.left() + x * sx, rect.top() + y * sy) for x, y in points])
+
+        if self.auto_measurement is not None:
+            painter.setBrush(Qt.BrushStyle.NoBrush)
+            for points, color, width in (
+                (self.auto_measurement.contour, QColor("#16A34A"), 2),
+                (self.auto_measurement.axis_box, QColor("#F59E0B"), 3),
+                (self.auto_measurement.rotated_box, QColor("#9333EA"), 3),
+            ):
+                painter.setPen(QPen(color, width))
+                painter.drawPolygon(display_polygon(points))
+            legend_x = rect.left() + 12
+            legend_y = rect.top() + 18
+            painter.fillRect(QRectF(legend_x - 7, legend_y - 14, 190, 62), QColor(255, 255, 255, 220))
+            for index, (label, color) in enumerate((
+                ("Contour", QColor("#16A34A")),
+                ("Horizontal box", QColor("#F59E0B")),
+                ("Rotated box", QColor("#9333EA")),
+            )):
+                y = legend_y + index * 18
+                painter.setPen(QPen(color, 3))
+                painter.drawLine(QPointF(legend_x, y), QPointF(legend_x + 24, y))
+                painter.setPen(QColor("#0F172A"))
+                painter.drawText(QPointF(legend_x + 31, y + 5), label)
+
         for index, (x, y) in enumerate(self.points):
             color = QColor("#2563EB") if index < 2 else QColor("#DC2626")
             point = QPointF(rect.left() + x * sx, rect.top() + y * sy)
@@ -189,27 +237,46 @@ class MainWindow(QMainWindow):
         tab = QWidget()
         layout = QHBoxLayout(tab)
         self.measurement_canvas = MeasurementCanvas()
-        self.measurement_canvas.points_changed.connect(self.update_measurement)
+        self.measurement_canvas.points_changed.connect(self._on_measurement_points_changed)
         layout.addWidget(self.measurement_canvas, 1)
         side = QVBoxLayout()
-        side.addWidget(QLabel("1. Load a photo with a same-plane reference.\n2. Click its two endpoints (blue).\n3. Click target endpoints (red)."))
+        instructions = QLabel(
+            "1. Load a photo with a same-plane reference.\n"
+            "2. Click its two endpoints (blue) for calibration.\n"
+            "3. Run automatic contour, or add two red points for manual fallback."
+        )
+        instructions.setWordWrap(True)
+        side.addWidget(instructions)
         load = QPushButton("Load measurement image / 打开测量图片")
         load.clicked.connect(self.load_measurement_image)
         clear = QPushButton("Clear four points / 清除四个点")
         clear.clicked.connect(self.measurement_canvas.clear_points)
+        self.auto_contour_button = QPushButton("Automatic contour / 自动外轮廓")
+        self.auto_contour_button.clicked.connect(self.run_auto_contour)
         self.reference_length = QDoubleSpinBox()
         self.reference_length.setRange(0.1, 10000)
         self.reference_length.setValue(50.0)
         self.reference_length.setSuffix(" mm")
-        self.reference_length.valueChanged.connect(self.update_measurement)
+        self.reference_length.valueChanged.connect(self._on_reference_length_changed)
         form = QFormLayout()
         form.addRow("Reference length / 标定长度", self.reference_length)
         side.addWidget(load)
         side.addWidget(clear)
         side.addLayout(form)
+        side.addWidget(self.auto_contour_button)
+        self.auto_measurement_result = QPlainTextEdit()
+        self.auto_measurement_result.setReadOnly(True)
+        self.auto_measurement_result.setMaximumHeight(210)
+        self.auto_measurement_result.setPlainText(
+            "Load an image and select two blue calibration points before automatic contour measurement."
+        )
+        side.addWidget(self.auto_measurement_result)
         self.measurement_result = QPlainTextEdit()
         self.measurement_result.setReadOnly(True)
-        self.measurement_result.setPlainText("Need 4 clicks. This is a same-plane 2D measurement, not 3D metrology.")
+        self.measurement_result.setMaximumHeight(150)
+        self.measurement_result.setPlainText(
+            "Manual fallback: select two blue calibration points and two red target points (4 clicks total)."
+        )
         side.addWidget(self.measurement_result)
         side.addStretch()
         layout.addLayout(side)
@@ -217,8 +284,66 @@ class MainWindow(QMainWindow):
 
     def load_measurement_image(self) -> None:
         filename, _ = QFileDialog.getOpenFileName(self, "Select measurement image", "", "Images (*.png *.jpg *.jpeg *.bmp)")
-        if filename and not self.measurement_canvas.load_image(Path(filename)):
+        if not filename:
+            return
+        path = Path(filename)
+        if not self.measurement_canvas.load_image(path):
             QMessageBox.warning(self, "Image error", "Unable to load this image.")
+            return
+        self.auto_measurement_result.setPlainText("Select two blue calibration points, then run automatic contour.")
+
+    def _on_measurement_points_changed(self) -> None:
+        self.update_measurement()
+        if len(self.measurement_canvas.points) < 2:
+            self.auto_measurement_result.setPlainText(
+                "Need two blue calibration points before automatic contour measurement."
+            )
+        elif self.measurement_canvas.auto_measurement is None:
+            self.auto_measurement_result.setPlainText(
+                "Calibration points are ready. Click Automatic contour / 自动外轮廓."
+            )
+
+    def _on_reference_length_changed(self) -> None:
+        self.update_measurement()
+        self.measurement_canvas.clear_auto_overlay()
+        if len(self.measurement_canvas.points) >= 2:
+            self.auto_measurement_result.setPlainText(
+                "Reference length changed. Run automatic contour again to refresh millimetre values."
+            )
+
+    def run_auto_contour(self) -> None:
+        if self.measurement_canvas.image is None:
+            self.auto_measurement_result.setPlainText(
+                "Automatic contour unavailable: load a measurement image first."
+            )
+            return
+        points = self.measurement_canvas.points
+        if len(points) < 2:
+            self.auto_measurement_result.setPlainText(
+                "Automatic contour unavailable: select two blue calibration points first."
+            )
+            return
+        try:
+            reference_pixels = pixel_distance(points[0], points[1])
+            scale = millimetres_per_pixel(reference_pixels, self.reference_length.value())
+            result = measure_outer_contour(self.measurement_canvas.image, scale)
+        except ValueError as exc:
+            self.measurement_canvas.clear_auto_overlay()
+            self.auto_measurement_result.setPlainText(f"Automatic contour failed: {exc}")
+            return
+        self.measurement_canvas.set_auto_overlay(result)
+        self.auto_measurement_result.setPlainText(
+            f"Horizontal box: W {result.axis_width_px:.1f} px = {result.axis_width_mm:.2f} mm; "
+            f"H {result.axis_height_px:.1f} px = {result.axis_height_mm:.2f} mm\n"
+            f"Rotated box: long {result.rotated_long_px:.1f} px = {result.rotated_long_mm:.2f} mm; "
+            f"short {result.rotated_short_px:.1f} px = {result.rotated_short_mm:.2f} mm\n"
+            f"Long-side angle: {result.angle_degrees:.1f}° from image horizontal (clockwise positive)\n"
+            f"Scale: {result.millimetres_per_pixel:.5f} mm/px\n\n"
+            "Green = contour; orange = horizontal box; purple = rotated box.\n"
+            "Valid for one dominant, high-contrast part in the reference plane. Shadows, glare, occlusion, "
+            "multiple objects, perspective and lens distortion can make the result invalid. "
+            "Angle is unstable for nearly square contours."
+        )
 
     def update_measurement(self) -> None:
         points = self.measurement_canvas.points
