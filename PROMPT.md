@@ -1,22 +1,30 @@
 # PROMPT — Active Approved Task
 
-## Active task: CG-003 (approved for implementation, NOT promotion)
+## Active task: CG-004 (approved for implementation and PR, NOT merge)
 
-**Repository:** AI_Benchmarking · **Plan:** `PLAN.md` CG-003 Rev 1.0 · **Branch:** `feat/cg-003-pyqt-part-measurement`.
+**Repository:** AI_Benchmarking · **Plan:** `PLAN.md` CG-004 Rev 1.1 · **Branch:** `feat/cg-004-auto-contour-dimensions`.
 
-**Goal:** replace Gradio Web UI with a PyQt6 native desktop interface for local type recognition and calibrated 2D two-point measurement.
+**Goal:** add local automatic outer-contour detection and dual calibrated dimensions to the existing PyQt6 2D measurement page.
 
-1. Keep inference and images local. Remove Web UI source, Web command and Gradio dependency.
-2. Use a known same-plane reference length (default 50 mm) plus two reference clicks and two target clicks; output only a 2D segment length.
-3. Do not claim uncalibrated, 3D, contour, hole-position or certified metrology capability.
-4. Add pure measurement tests and an offscreen PyQt6 smoke test. Record actual verification in `PONYTAIL.md` before a PR.
-5. Submit a PR with G4 pending; do not merge, tag or release.
+1. Require two blue calibration points and the configured known length before reporting millimetres.
+2. Use OpenCV border-background estimation, Otsu thresholding, morphological cleanup and the largest valid external contour.
+3. Report and draw the axis-aligned width/height and minimum-area-rectangle long side/short side/angle; preserve manual four-point measurement as fallback.
+4. Keep all image processing local. Add no Web service, upload, model training, hole/CAD analysis, perspective correction, 3D or certified-metrology claim.
+5. Cover the pure kernel with synthetic fixtures and the Qt surface with an offscreen test; run the full local suite and inspect the native window.
+6. Preserve the displayed image after the temporary Pillow buffer is released. Verify representative image pixels and recheck the native overlay.
+7. Submit a PR with merge authorization pending; do not merge, tag or release.
 
 ---
 
-# Previous task — CG-001 governance baseline
+# Previous task — CG-003 PyQt6 desktop baseline
 
-## Active task: CG-001 (approved for implementation, NOT promotion)
+CG-003 replaced the Web UI with a native PyQt6 desktop, retained local CLIP suggestions and added same-plane four-click manual measurement. It was merged into `main` before CG-004 began.
+
+---
+
+# Earlier task — CG-001 governance baseline
+
+## Historical task: CG-001 (implemented under its original approval)
 
 **Repository:** AI_Benchmarking · **Plan:** `PLAN.md` CG-001 Rev 1.0 · **Branch:** `docs/cg-001-ai-benchmarking-governance`.
 

@@ -2,6 +2,23 @@
 
 **Version:** 0.1 / PoC  | **Date:** 2026-11-14  | **Owner:** Benchmark Engineering
 
+## CG-004 — Automatic contour and dual dimensions
+
+**Task ID:** CG-004 · **Plan Revision:** 1.1 · **G1 authorization:** the user approved CG-004 Rev 1.0 and explicitly authorized Rev 1.1 to fix measurement image display, add a pixel regression check, update verification records and submit the feature branch for review.
+
+**Scope:** extend the merged PyQt6 measurement page with local OpenCV foreground extraction after the existing same-plane two-point calibration. Select the largest valid external contour after border-background estimation, Otsu thresholding and morphological cleanup; report axis-aligned width/height plus minimum-area-rectangle long side/short side/angle in pixels and millimetres; draw the contour and both boxes over the image. Keep the existing four-point manual measurement as a fallback.
+
+**Rev 1.1:** give Qt an owned copy of the display pixels, verify pixel stability after the Pillow buffer can be reused, and recheck the native canvas using a synthetic rotated part.
+
+**Non-goals:** no cloud or Web service, training/model change, multi-part segmentation, hole detection, CAD comparison, perspective/lens-distortion compensation, 3D measurement or metrology certification.
+
+**Acceptance criteria:** synthetic rectangle, rotated rectangle and blank-image tests cover the contour kernel and failure path; scale conversion matches the known reference; the offscreen Qt test exposes the automatic-contour control and dual-result area; `python -m compileall -q src tests` and `pytest -q` pass; a native window is inspected with a permission-cleared synthetic image.
+
+**Promotion status:** implementation and PR creation are authorized. Merge, tag and release remain **PENDING** until separate explicit approval.
+
+CG-004 is a single-dominant-part PoC, not completion of the V0.4 engineering milestone: hole position, measurement-error validation and uncertainty evidence remain outstanding.
+
+---
 ## CG-003 — PyQt6 desktop recognition and 2D measurement
 
 **Task ID:** CG-003 · **Plan Revision:** 1.0 · **G1 authorization:** user approved PyQt6 UI implementation and removal of Web functionality in this ChatGPT conversation.
@@ -67,13 +84,13 @@ Implement G0 Read-only Discovery → G1 Plan & Human Approval → G2 Scoped Impl
 ---
 ## WHY｜问题定义
 
-竞品拆解后的零件类别目前依靠人工观察、命名和登记；不同拆解人员使用的名称与粒度不同，难以形成统一的可检索零件数据库。第一阶段先验证**单件照片 → 零件类别候选 → 人工确认 → 标准化记录**，不把几何测量/材料鉴定/估重耦合进来。
+竞品拆解后的零件类别目前依靠人工观察、命名和登记；不同拆解人员使用的名称与粒度不同，难以形成统一的可检索零件数据库。分类主链仍是**单件照片 → 零件类别候选 → 人工确认 → 标准化记录**；获批的 CG-003/CG-004 在独立页面提供带同平面标定的二维测量 PoC，不与分类模型、材料鉴定或估重耦合。
 
 ## WHAT｜V0.1 MVP 交付范围
 
 - [x] 15 类拆解零件 taxonomy（中文类名 + 英文视觉提示词）
 - [x] CLIP 零样本识别推理接口
-- [x] 图片上传/摄像头输入、本地 Web UI
+- [x] 本地图片文件输入、PyQt6 原生桌面界面
 - [x] Top 3 相对匹配得分、人工复核标志
 - [x] 人工修改和确认，保存 JSONL
 - [x] CLI JSON 输出
@@ -85,14 +102,14 @@ Implement G0 Read-only Discovery → G1 Plan & Human Approval → G2 Scoped Impl
 
 - 不做多件自动分割、图中多零件目标检测
 - 不做金属/塑料材料判断、合金/聚合物牌号识别
-- 不做 X/Y/Z、孔径、孔位、轮廓与 CAD 简图
+- 不做无标定 X/Y/Z、孔径、孔位或 CAD 简图；CG-004 仅做有同平面标定的单主体外轮廓包络尺寸 PoC
 - 不做密度、体积及质量计算
 - 不上传公司图片至在线模型推理服务
 
 ## HOW｜系统处理链
 
 ```text
-单件照片 (本地文件或 USB 摄像头)
+单件照片 (本地文件)
     ↓ 图像 EXIF 纠正、RGB 归一化
 CLIP (开源预训练视觉-文本模型)
     ↓ 图像与 15 类英文 prompt 的相似度
